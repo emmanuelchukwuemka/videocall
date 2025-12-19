@@ -9,7 +9,7 @@ import {
     LocalVideoTrack,
     RemoteUser
 } from 'agora-rtc-react';
-import { Mic, MicOff, Video, VideoOff, Users, User, LogOut } from "./Icons";
+import { Mic, MicOff, Video, VideoOff, Users, User, LogOut, Link as LinkIcon } from "./Icons";
 
 export default function Call(props) {
     const { channelName, appId, token, uid } = props;
@@ -21,6 +21,7 @@ export default function Call(props) {
     // Media Toggles
     const [micOn, setMic] = useState(true);
     const [cameraOn, setCamera] = useState(true);
+    const [joinError, setJoinError] = useState(null);
 
     // 2. Logging for debugging
     useEffect(() => {
@@ -43,12 +44,19 @@ export default function Call(props) {
     }, [remoteUsers]);
 
     // 3. Join the channel
-    useJoin({
+    const joinResult = useJoin({
         appid: appId,
         channel: channelName,
         token: token,
         uid: uid ? Number(uid) : null,
     }, true);
+
+    useEffect(() => {
+        if (joinResult && joinResult.error) {
+            console.error("[Call] Join Error:", joinResult.error);
+            setJoinError(joinResult.error.message || "Failed to join channel");
+        }
+    }, [joinResult]);
 
     // 4. Create local tracks
     const { localMicrophoneTrack, error: micError } = useLocalMicrophoneTrack(micOn);
@@ -78,6 +86,33 @@ export default function Call(props) {
             display: "flex",
             flexDirection: "column"
         }}>
+            {/* Error Message Display */}
+            {joinError && (
+                <div style={{
+                    background: "#fff5f5",
+                    color: "#c53030",
+                    padding: "12px 20px",
+                    borderRadius: "12px",
+                    marginBottom: "20px",
+                    border: "1px solid #feb2b2",
+                    fontSize: "14px",
+                    fontWeight: "600",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px"
+                }}>
+                    <span style={{ fontSize: "18px" }}>⚠️</span>
+                    <div>
+                        <strong>Connection Error:</strong> {joinError}
+                        {appId === "test-app-id" && (
+                            <div style={{ fontSize: "12px", marginTop: "4px", fontWeight: "normal" }}>
+                                Note: "test-app-id" is a placeholder. You must use a valid Agora App ID.
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {/* Header Area */}
             <div style={{
                 marginBottom: "20px",
@@ -105,8 +140,34 @@ export default function Call(props) {
                         </span>
                     </div>
                 </div>
-                <div style={{ textAlign: "right", fontSize: "13px", color: "#6c757d" }}>
-                    Session ID: <code style={{ background: "#f8f9fa", padding: "2px 6px" }}>{uid || "Auto"}</code>
+                <div style={{ textAlign: "right", display: "flex", flexDirection: "column", gap: "5px", alignItems: "flex-end" }}>
+                    <div style={{ fontSize: "13px", color: "#6c757d" }}>
+                        Session ID: <code style={{ background: "#f8f9fa", padding: "2px 6px" }}>{uid || "Auto"}</code>
+                    </div>
+                    <button
+                        onClick={() => {
+                            const url = `${window.location.origin}${window.location.pathname}?appId=${appId}&channel=${channelName}`;
+                            navigator.clipboard.writeText(url);
+                            alert("Meeting link copied to clipboard!");
+                        }}
+                        style={{
+                            background: "#e9ecef",
+                            border: "none",
+                            padding: "4px 10px",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            transition: "background 0.2s"
+                        }}
+                        onMouseOver={(e) => e.target.style.background = "#dee2e6"}
+                        onMouseOut={(e) => e.target.style.background = "#e9ecef"}
+                    >
+                        <LinkIcon size={14} /> Copy Link
+                    </button>
                 </div>
             </div>
 
