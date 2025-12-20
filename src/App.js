@@ -2,10 +2,16 @@ import React, { useState } from 'react';
 import AgoraRTC, { AgoraRTCProvider } from 'agora-rtc-react';
 import Call from "./components/Call";
 
-const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-
 function App() {
   const query = new URLSearchParams(window.location.search);
+  
+  // Debug: Log URL parameters
+  console.log("[App.js] URL Parameters:", {
+    appId: query.get("appId"),
+    channel: query.get("channel"),
+    token: query.get("token"),
+    uid: query.get("uid")
+  });
 
   // State for config
   const [config, setConfig] = useState({
@@ -14,6 +20,9 @@ function App() {
     token: query.get("token") || null,
     uid: query.get("uid") || null,
   });
+  
+  // Debug: Log config state
+  console.log("[App.js] Config State:", config);
 
   const [inCall, setInCall] = useState(!!(config.appId && config.channelName));
 
@@ -72,11 +81,14 @@ function App() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Paste your App ID"
+                  placeholder="Paste your 32-character App ID"
                   value={config.appId}
                   onChange={(e) => setConfig({ ...config, appId: e.target.value })}
                   style={inputStyle}
                 />
+                <p style={{ fontSize: "12px", color: "#666", marginTop: "5px", fontStyle: "italic" }}>
+                  Need an App ID? Get one free at <a href="https://console.agora.io" target="_blank" rel="noopener noreferrer" style={{ color: "#007bff" }}>Agora Console</a>
+                </p>
               </div>
               <div>
                 <label style={{ display: "block", marginBottom: "10px", fontWeight: "600", fontSize: "14px", color: "#444" }}>
@@ -133,16 +145,45 @@ function App() {
           </div>
         </div>
       ) : (
-        <AgoraRTCProvider client={client}>
-          <div style={{ position: "relative", height: "100vh" }}>
-            <Call
-              appId={config.appId}
-              channelName={config.channelName}
-              token={config.token}
-              uid={config.uid}
-            />
+        config.appId ? (
+          <AgoraRTCProvider client={AgoraRTC.createClient({ mode: "rtc", codec: "vp8" })}>
+            <div style={{ position: "relative", height: "100vh" }}>
+              <Call
+                appId={config.appId}
+                channelName={config.channelName}
+                token={config.token}
+                uid={config.uid}
+              />
+            </div>
+          </AgoraRTCProvider>
+        ) : (
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            height: "100vh",
+            padding: "20px",
+            textAlign: "center"
+          }}>
+            <h2 style={{ color: "#dc3545" }}>Error: Invalid App ID</h2>
+            <p>Please provide a valid Agora App ID.</p>
+            <button
+              onClick={() => setInCall(false)}
+              style={{
+                background: "#007bff",
+                color: "white",
+                border: "none",
+                padding: "10px 20px",
+                borderRadius: "5px",
+                cursor: "pointer",
+                marginTop: "20px"
+              }}
+            >
+              Back to Form
+            </button>
           </div>
-        </AgoraRTCProvider>
+        )
       )}
     </div>
   );

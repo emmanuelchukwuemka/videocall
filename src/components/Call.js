@@ -13,6 +13,14 @@ import { Mic, MicOff, Video, VideoOff, Users, User, LogOut, Link as LinkIcon } f
 
 export default function Call(props) {
     const { channelName, appId, token, uid } = props;
+    
+    // Debug: Log received props
+    console.log("[Call.js] Received Props:", { channelName, appId, token, uid });
+    console.log("[Call.js] App ID Length:", appId ? appId.length : 0);
+    
+    // Validate App ID
+    const isValidAppId = appId && typeof appId === 'string' && appId.length >= 32;
+    console.log("[Call.js] Is Valid App ID:", isValidAppId);
 
     // 1. Connection status & Toggles
     const isConnected = useIsConnected();
@@ -45,11 +53,11 @@ export default function Call(props) {
 
     // 3. Join the channel
     const joinResult = useJoin({
-        appid: appId,
+        appid: isValidAppId ? appId : null,
         channel: channelName,
         token: token,
         uid: uid ? Number(uid) : null,
-    }, true);
+    }, isValidAppId);
 
     useEffect(() => {
         if (joinResult && joinResult.error) {
@@ -77,6 +85,43 @@ export default function Call(props) {
         if (micError) console.error("[Call] Microphone Error:", micError);
         if (camError) console.error("[Call] Camera Error:", camError);
     }, [micError, camError]);
+    
+    // Show error if App ID is invalid
+    if (!isValidAppId) {
+        return (
+            <div style={{
+                padding: "20px",
+                fontFamily: "'Inter', sans-serif",
+                height: "calc(100vh - 40px)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center"
+            }}>
+                <h2 style={{ color: "#dc3545" }}>Invalid App ID</h2>
+                <p>The App ID you provided is invalid or missing.</p>
+                <p style={{ maxWidth: "500px", lineHeight: "1.6" }}>
+                    Please ensure you're using a valid 32-character Agora App ID.
+                    If you don't have one, sign up at <a href="https://console.agora.io" target="_blank" rel="noopener noreferrer">Agora Console</a> to get your App ID.
+                </p>
+                <button
+                    onClick={() => window.location.reload()}
+                    style={{
+                        background: "#007bff",
+                        color: "white",
+                        border: "none",
+                        padding: "10px 20px",
+                        borderRadius: "5px",
+                        cursor: "pointer",
+                        marginTop: "20px"
+                    }}
+                >
+                    Reload Page
+                </button>
+            </div>
+        );
+    }
 
     return (
         <div style={{
